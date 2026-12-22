@@ -1,0 +1,385 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  SAA-C03 Practice Lab cloud backend: Cognito hosted sign-in, an API Gateway
+  HTTP API secured with a Cognito JWT authorizer, a Lambda function, and a
+  per-user DynamoDB history table.
+
+Parameters:
+  CallbackUrls:
+    Type: CommaDelimitedList
+    Default: "http://localhost:8765/"
+    Description: >
+      Exact OAuth callback and logout URLs. Include the full URL of the app,
+      for example https://dxxxxxxxx.cloudfront.net/ and
+      http://localhost:8765/. AWS requires HTTPS for every host except localhost.
+  CorsOrigins:
+    Type: CommaDelimitedList
+    Default: "http://localhost:8765"
+    Description: >
+      Origins allowed to call the history API. Use the CloudFront origin (and
+      the custom domain, if any), for example
+      https://dxxxxxxxx.cloudfront.net,http://localhost:8765.
+
+Resources:
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub "${AWS::StackName}-users"
+      UsernameAttributes:
+        - email
+      AutoVerifiedAttributes:
+        - email
+      MfaConfiguration: "OFF"
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+          RequireUppercase: true
+          TemporaryPasswordValidityDays: 7
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: false
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    DependsOn: UserPoolDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: !Sub "${AWS::StackName}-web"
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows:
+        - code
+      AllowedOAuthScopes:
+        - openid
+        - email
+        - profile
+      CallbackURLs: !Ref CallbackUrls
+      LogoutURLs: !Ref CallbackUrls
+      SupportedIdentityProviders:
+        - COGNITO
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      RefreshTokenValidity: 30
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      Domain: !Sub "saa-c03-lab-${AWS::AccountId}"
+
+  AttemptsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-attempts"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: attemptId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+        - AttributeName: attemptId
+          KeyType: RANGE
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  AttemptsFunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+      Policies:
+        - PolicyName: AttemptsTableAccess
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:Query
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:BatchWriteItem
+                Resource:
+                  - !GetAtt AttemptsTable.Arn
+
+  AttemptsFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-attempts"
+      Handler: index.lambda_handler
+      Runtime: python3.12
+      Timeout: 30
+      MemorySize: 256
+      Role: !GetAtt AttemptsFunctionRole.Arn
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref AttemptsTable
+      Code:
+        ZipFile: |
+          import base64
+          import json
+          import os
+          from datetime import datetime, timezone
+
+          import boto3
+          from boto3.dynamodb.conditions import Key
+
+          TABLE = boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])
+          MAX_ATTEMPTS_PER_WRITE = 250
+          MAX_ATTEMPT_BYTES = 350000
+
+
+          def _response(status, payload):
+              return {
+                  "statusCode": status,
+                  "headers": {"Content-Type": "application/json"},
+                  "body": json.dumps(payload),
+              }
+
+
+          def _user_id(event):
+              try:
+                  return event["requestContext"]["authorizer"]["jwt"]["claims"]["sub"]
+              except (KeyError, TypeError):
+                  return None
+
+
+          def _list_attempts(user_id):
+              items = []
+              kwargs = {
+                  "KeyConditionExpression": Key("userId").eq(user_id),
+                  "ConsistentRead": True,
+              }
+              while True:
+                  result = TABLE.query(**kwargs)
+                  items.extend(result.get("Items", []))
+                  last_key = result.get("LastEvaluatedKey")
+                  if not last_key:
+                      break
+                  kwargs["ExclusiveStartKey"] = last_key
+              attempts = []
+              for item in items:
+                  try:
+                      attempts.append(json.loads(item.get("attemptJson", "{}")))
+                  except (TypeError, json.JSONDecodeError):
+                      continue
+              return attempts
+
+
+          def _write_attempts(user_id, attempts):
+              if not isinstance(attempts, list) or not attempts:
+                  return 0
+              if len(attempts) > MAX_ATTEMPTS_PER_WRITE:
+                  raise ValueError("Too many attempts in one request")
+              now = datetime.now(timezone.utc).isoformat()
+              with TABLE.batch_writer(overwrite_by_pkeys=["userId", "attemptId"]) as batch:
+                  for attempt in attempts:
+                      if not isinstance(attempt, dict):
+                          raise ValueError("Every attempt must be an object")
+                      attempt_id = attempt.get("id")
+                      if not isinstance(attempt_id, str) or not attempt_id:
+                          raise ValueError("Every attempt needs a string id")
+                      payload = json.dumps(attempt, separators=(",", ":"))
+                      if len(payload.encode("utf-8")) > MAX_ATTEMPT_BYTES:
+                          raise ValueError("An attempt is too large")
+                      batch.put_item(Item={
+                          "userId": user_id,
+                          "attemptId": attempt_id,
+                          "attemptJson": payload,
+                          "updatedAt": now,
+                      })
+              return len(attempts)
+
+
+          def _delete_attempts(user_id):
+              keys = []
+              kwargs = {
+                  "KeyConditionExpression": Key("userId").eq(user_id),
+                  "ProjectionExpression": "userId, attemptId",
+              }
+              while True:
+                  result = TABLE.query(**kwargs)
+                  keys.extend(
+                      {"userId": item["userId"], "attemptId": item["attemptId"]}
+                      for item in result.get("Items", [])
+                  )
+                  last_key = result.get("LastEvaluatedKey")
+                  if not last_key:
+                      break
+                  kwargs["ExclusiveStartKey"] = last_key
+              if not keys:
+                  return 0
+              with TABLE.batch_writer(overwrite_by_pkeys=["userId", "attemptId"]) as batch:
+                  for key in keys:
+                      batch.delete_item(Key=key)
+              return len(keys)
+
+
+          def lambda_handler(event, context):
+              request = event.get("requestContext", {})
+              http = request.get("http", {}) or {}
+              method = http.get("method", "")
+              user_id = _user_id(event)
+              if not user_id:
+                  return _response(401, {"error": "Unauthorized"})
+              try:
+                  if method == "GET":
+                      return _response(200, {"attempts": _list_attempts(user_id)})
+                  if method == "POST":
+                      body = event.get("body") or "{}"
+                      if event.get("isBase64Encoded"):
+                          body = base64.b64decode(body).decode("utf-8")
+                      payload = json.loads(body)
+                      attempts = payload.get("attempts") if isinstance(payload, dict) else None
+                      if attempts is None and isinstance(payload, dict) and payload.get("attempt") is not None:
+                          attempts = [payload["attempt"]]
+                      saved = _write_attempts(user_id, attempts)
+                      return _response(200, {"saved": saved})
+                  if method == "DELETE":
+                      return _response(200, {"deleted": _delete_attempts(user_id)})
+                  return _response(405, {"error": "Method not allowed"})
+              except (ValueError, json.JSONDecodeError) as error:
+                  return _response(400, {"error": str(error)})
+              except Exception as error:
+                  print("Unhandled error", error)
+                  return _response(500, {"error": "Internal server error"})
+
+  FunctionInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref AttemptsFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*"
+
+  HttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${AWS::StackName}-history-api"
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins: !Ref CorsOrigins
+        AllowHeaders:
+          - authorization
+          - content-type
+        AllowMethods:
+          - GET
+          - POST
+          - DELETE
+          - OPTIONS
+        MaxAge: 600
+
+  CognitoAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      Name: cognito-jwt
+      ApiId: !Ref HttpApi
+      AuthorizerType: JWT
+      IdentitySource:
+        - "$request.header.Authorization"
+      JwtConfiguration:
+        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}"
+        Audience:
+          - !Ref UserPoolClient
+
+  AttemptsIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt AttemptsFunction.Arn
+      PayloadFormatVersion: "2.0"
+      IntegrationMethod: POST
+
+  GetAttemptsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: "GET /attempts"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoAuthorizer
+      Target: !Sub "integrations/${AttemptsIntegration}"
+
+  SaveAttemptsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: "POST /attempts"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoAuthorizer
+      Target: !Sub "integrations/${AttemptsIntegration}"
+
+  DeleteAttemptsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: "DELETE /attempts"
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoAuthorizer
+      Target: !Sub "integrations/${AttemptsIntegration}"
+
+  ApiDeployment:
+    Type: AWS::ApiGatewayV2::Deployment
+    DependsOn:
+      - GetAttemptsRoute
+      - SaveAttemptsRoute
+      - DeleteAttemptsRoute
+    Properties:
+      ApiId: !Ref HttpApi
+      Description: Cognito-protected history API deployment
+
+  ApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref HttpApi
+      DeploymentId: !Ref ApiDeployment
+      StageName: $default
+      AutoDeploy: false
+
+Outputs:
+  Region:
+    Description: AWS region containing the stack.
+    Value: !Ref AWS::Region
+
+  UserPoolId:
+    Description: Cognito user pool ID.
+    Value: !Ref UserPool
+
+  UserPoolClientId:
+    Description: Public Cognito app client ID for the static frontend.
+    Value: !Ref UserPoolClient
+
+  CognitoDomain:
+    Description: Cognito hosted sign-in domain.
+    Value: !Sub "https://saa-c03-lab-${AWS::AccountId}.auth.${AWS::Region}.amazoncognito.com"
+
+  ApiBaseUrl:
+    Description: Base URL of the history API.
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+
+  AttemptsTableName:
+    Description: DynamoDB table holding per-user attempts.
+    Value: !Ref AttemptsTable

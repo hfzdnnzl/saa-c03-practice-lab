@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B2239">
+  <meta name="description" content="SAA-C03 Practice Lab — quick tests, domain tests, topic tests, a full final, strength analysis, local history and optional AWS cloud sync.">
+  <title>SAA-C03 Practice Lab</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Skip to content</a>
+
+  <!-- Icon sprite -->
+  <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-overview" viewBox="0 0 24 24">
+      <rect x="3" y="3" width="7.5" height="7.5" rx="1.8"></rect>
+      <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"></rect>
+      <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"></rect>
+      <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"></rect>
+    </symbol>
+    <symbol id="i-quick" viewBox="0 0 24 24">
+      <path d="M13.2 2.5 4.8 13.7h5.9l-.8 7.8 8.4-11.2h-5.9l.8-7.8Z"></path>
+    </symbol>
+    <symbol id="i-domain" viewBox="0 0 24 24">
+      <path d="m12 3 9 5-9 5-9-5 9-5Z"></path>
+      <path d="m3 12 9 5 9-5"></path>
+      <path d="m3 16 9 5 9-5"></path>
+    </symbol>
+    <symbol id="i-topic" viewBox="0 0 24 24">
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H18a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"></path>
+      <path d="M8 7h7M8 11h8M8 15h5"></path>
+    </symbol>
+    <symbol id="i-final" viewBox="0 0 24 24">
+      <path d="M7 4h10a2 2 0 0 1 2 2v14l-7-4-7 4V6a2 2 0 0 1 2-2Z"></path>
+      <path d="M9 9h6"></path>
+    </symbol>
+    <symbol id="i-strength" viewBox="0 0 24 24">
+      <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path>
+    </symbol>
+    <symbol id="i-history" viewBox="0 0 24 24">
+      <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"></path>
+      <path d="M3 4v4.5h4.5"></path>
+      <path d="M12 7.5V12l3 2"></path>
+    </symbol>
+    <symbol id="i-data" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="5.5" rx="8" ry="3"></ellipse>
+      <path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"></path>
+      <path d="M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"></path>
+    </symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24">
+      <path d="M4 7h16M4 12h16M4 17h16"></path>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path d="m6 6 12 12M18 6 6 18"></path>
+    </symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24">
+      <path d="M4 12h15M13 6l6 6-6 6"></path>
+    </symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24">
+      <path d="M20 12H5M11 6l-6 6 6 6"></path>
+    </symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24">
+      <path d="m14.5 5-7 7 7 7"></path>
+    </symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24">
+      <path d="m9.5 5 7 7-7 7"></path>
+    </symbol>
+    <symbol id="i-star" viewBox="0 0 24 24">
+      <path d="m12 3.2 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9L6.6 20l1-6.1-4.4-4.3 6.1-.9L12 3.2Z"></path>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="m4.5 12.5 5 5 10-11"></path>
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24">
+      <path d="m6 6 12 12M18 6 6 18"></path>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+      <path d="m8 5 11 7-11 7V5Z"></path>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"></circle>
+      <path d="M12 7v5l3.5 2"></path>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24">
+      <path d="M12 3v12M7 10l5 5 5-5M4 20h16"></path>
+    </symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24">
+      <path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+      <path d="M4 7h16M9 7V4h6v3M6.5 7l.8 13h9.4l.8-13M10 11v5M14 11v5"></path>
+    </symbol>
+    <symbol id="i-info" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"></circle>
+      <path d="M12 10.5V17M12 7.5h.01"></path>
+    </symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24">
+      <path d="M20 11a8 8 0 0 0-14.5-4.2L3 9"></path>
+      <path d="M3 4.5V9h4.5"></path>
+      <path d="M4 13a8 8 0 0 0 14.5 4.2L21 15"></path>
+      <path d="M21 19.5V15h-4.5"></path>
+    </symbol>
+    <symbol id="i-user" viewBox="0 0 24 24">
+      <circle cx="12" cy="8" r="4"></circle>
+      <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"></path>
+    </symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24">
+      <path d="M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 6.6 9.5 4.5 4.5 0 0 0 7 18Z"></path>
+    </symbol>
+  </svg>
+
+  <div class="app-shell" id="appShell">
+    <div class="sidebar-scrim" id="sidebarScrim" aria-hidden="true"></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="SAA-C03 Practice Lab navigation">
+      <div class="brand-row">
+        <a class="brand" href="#overview" data-route="overview" aria-label="SAA-C03 Practice Lab home">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span class="brand-copy">
+            <span class="brand-kicker">SAA-C03</span>
+            <strong>Architect Lab</strong>
+          </span>
+        </a>
+        <button class="icon-button sidebar-close" id="sidebarClose" type="button" aria-label="Close navigation">
+          <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+
+      <div class="nav-label">Practice</div>
+      <nav class="primary-nav" aria-label="Practice">
+        <button class="nav-link is-active" type="button" data-route="overview" aria-current="page">
+          <svg class="icon" aria-hidden="true"><use href="#i-overview"></use></svg>
+          <span>Overview</span>
+        </button>
+        <button class="nav-link" type="button" data-route="quick">
+          <svg class="icon" aria-hidden="true"><use href="#i-quick"></use></svg>
+          <span>Quick Test</span>
+          <span class="nav-badge">10</span>
+        </button>
+        <button class="nav-link" type="button" data-route="domain">
+          <svg class="icon" aria-hidden="true"><use href="#i-domain"></use></svg>
+          <span>Domain Tests</span>
+        </button>
+        <button class="nav-link" type="button" data-route="topic">
+          <svg class="icon" aria-hidden="true"><use href="#i-topic"></use></svg>
+          <span>Topic Tests</span>
+          <span class="nav-badge">34</span>
+        </button>
+        <button class="nav-link" type="button" data-route="full">
+          <svg class="icon" aria-hidden="true"><use href="#i-final"></use></svg>
+          <span>Full Final</span>
+          <span class="nav-badge">65</span>
+        </button>
+      </nav>
+
+      <div class="nav-label">Insight</div>
+      <nav class="primary-nav" aria-label="Insight">
+        <button class="nav-link" type="button" data-route="strength">
+          <svg class="icon" aria-hidden="true"><use href="#i-strength"></use></svg>
+          <span>Strength Analysis</span>
+        </button>
+        <button class="nav-link" type="button" data-route="history">
+          <svg class="icon" aria-hidden="true"><use href="#i-history"></use></svg>
+          <span>History</span>
+        </button>
+        <button class="nav-link" type="button" data-route="data">
+          <svg class="icon" aria-hidden="true"><use href="#i-data"></use></svg>
+          <span>Data</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="local-status"><span class="status-dot" id="sidebarStatusDot"></span><span id="sidebarStorageText">Saved locally</span></div>
+        <p id="sidebarCloudNote">No account. No cloud sync. Export your history whenever you want.</p>
+        <span class="sidebar-version">Lab v2.2 · Guide v1.1</span>
+      </div>
+    </aside>
+
+    <div class="app-column">
+      <header class="topbar">
+        <button class="icon-button menu-button" id="menuButton" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+        </button>
+        <div class="topbar-title">
+          <span class="topbar-eyebrow" id="topbarEyebrow">Study lab</span>
+          <strong id="topbarTitle">Overview</strong>
+        </div>
+        <div class="topbar-actions">
+          <span class="bank-pill"><span class="bank-dot"></span><strong id="bankCount">650</strong> questions</span>
+          <button class="btn btn-ghost btn-small account-button" id="accountButton" type="button" hidden title="Sign in to sync history">
+            <svg class="icon icon-small" aria-hidden="true"><use href="#i-user"></use></svg>
+            <span id="accountButtonLabel">Sign in</span>
+          </button>
+          <button class="btn btn-primary btn-small" id="topQuickStart" type="button" aria-label="Start quick test">
+            <svg class="icon icon-small" aria-hidden="true"><use href="#i-quick"></use></svg>
+            <span>Quick test</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content" id="mainContent">
+        <!-- ============================== Overview ============================== -->
+        <section class="screen is-active" id="screen-overview" data-screen="overview">
+          <div class="hero">
+            <div class="hero-copy">
+              <span class="eyebrow eyebrow-light">AWS Certified Solutions Architect · Associate</span>
+              <h1>Practice like the exam.<br><em>Think like an architect.</em></h1>
+              <p class="hero-lede">A focused SAA-C03 question bank and test lab. Ten-question quick sets, domain and topic drills, and a 65-question final against a 130-minute clock.</p>
+              <div class="hero-actions">
+                <button class="btn btn-primary btn-large" id="overviewQuickStart" type="button">
+                  Start quick test
+                  <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                </button>
+                <button class="btn btn-outline-light" type="button" data-route="full">Full final · 65 Q</button>
+              </div>
+              <div class="hero-meta" aria-label="Question bank statistics">
+                <span><strong>650</strong> original questions</span>
+                <span><strong>34</strong> topics</span>
+                <span><strong>4</strong> scored domains</span>
+              </div>
+            </div>
+            <div class="exam-ticket" aria-label="Exam blueprint">
+              <div class="ticket-top"><span>SAA-C03</span><span>2026</span></div>
+              <div class="ticket-score"><strong>65</strong><span>questions</span></div>
+              <p class="ticket-sub">130 minutes · 50 scored + 15 unscored</p>
+              <div class="ticket-bars" id="heroBars"></div>
+              <div class="ticket-foot">Exam blueprint · Guide v1.1</div>
+            </div>
+          </div>
+
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">Test by domain</span>
+              <h2>Four domains. One decision habit.</h2>
+            </div>
+            <button class="text-link" type="button" data-route="strength">Strength analysis <svg class="icon icon-small" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+          </div>
+          <div class="domain-grid" id="overviewDomains"></div>
+
+          <div class="dashboard-grid">
+            <section class="panel recent-panel">
+              <div class="panel-heading">
+                <div>
+                  <span class="eyebrow">Your trail</span>
+                  <h2>Recent attempts</h2>
+                </div>
+                <button class="text-link" type="button" data-route="history">View all</button>
+              </div>
+              <div id="recentAttempts"></div>
+            </section>
+
+            <section class="panel pulse-panel">
+              <div class="panel-heading">
+                <div>
+                  <span class="eyebrow">Blueprint-sized strength</span>
+                  <h2>Strength pulse</h2>
+                </div>
+                <span class="soft-chip">Auto-updated</span>
+              </div>
+              <div id="overviewStrength"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ============================== Quick ============================== -->
+        <section class="screen" id="screen-quick" data-screen="quick">
+          <div class="page-header">
+            <div>
+              <span class="eyebrow">Quick test</span>
+              <h1>Ten questions. Fresh every time.</h1>
+              <p class="page-lede">A fast, balanced set across all four domains. Each attempt avoids your previous quick sets and favours questions you have seen least often.</p>
+            </div>
+            <div class="header-stat">
+              <strong>10</strong>
+              <span>questions per set</span>
+            </div>
+          </div>
+
+          <div class="split-layout">
+            <article class="panel feature-panel quick-feature">
+              <div class="feature-top">
+                <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-quick"></use></svg></span>
+                <span class="soft-chip">No timer</span>
+              </div>
+              <h2>Random, balanced, repeatable.</h2>
+              <p>Every quick test draws ten single-answer questions: three security, three resilience, two performance and two cost. Order is shuffled, and results include an explanation for every item.</p>
+              <ul class="check-list">
+                <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-check"></use></svg><span>Different from the previous two quick tests</span></li>
+                <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-check"></use></svg><span>Least-seen questions are prioritised</span></li>
+                <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-check"></use></svg><span>Contributions roll into your strength profile</span></li>
+              </ul>
+              <button class="btn btn-primary btn-large" id="startQuick" type="button">
+                Start quick test
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+              </button>
+            </article>
+            <div class="stack">
+              <div class="panel">
+                <div class="panel-heading">
+                  <div>
+                    <span class="eyebrow">Question pool</span>
+                    <h2>Single-answer bank</h2>
+                  </div>
+                </div>
+                <div class="mini-stat-row">
+                  <div><strong id="quickPoolCount">564</strong><span>eligible questions</span></div>
+                  <div><strong>3 / 3 / 2 / 2</strong><span>domain mix</span></div>
+                </div>
+                <p class="small-copy">Multiple-response questions are reserved for domain, topic and full-final tests. Quick tests stay fast.</p>
+              </div>
+              <div class="panel">
+                <div class="panel-heading">
+                  <div>
+                    <span class="eyebrow">Recent</span>
+                    <h2>Last quick sets</h2>
+                  </div>
+                </div>
+                <div id="quickRecent"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================== Domain ============================== -->
+        <section class="screen" id="screen-domain" data-screen="domain">
+          <div class="page-header">
+            <div>
+              <span class="eyebrow">Domain tests</span>
+              <h1>Drill one domain at a time.</h1>
+              <p class="page-lede">Each domain test uses a fixed count that matches its share of the full exam. The question set is randomised within the domain.</p>
+            </div>
+            <div class="header-stat">
+              <strong>65</strong>
+              <span>questions across all four</span>
+            </div>
+          </div>
+          <div class="domain-test-grid" id="domainTestCards"></div>
+          <div class="panel insight-note">
+            <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+            <div>
+              <strong>The count adds up.</strong>
+              <span>19 + 17 + 16 + 13 = 65, matching the domain mix of the full final. The actual exam uses 65 questions with 50 scored and 15 unscored.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================== Topic ============================== -->
+        <section class="screen" id="screen-topic" data-screen="topic">
+          <div class="page-header">
+            <div>
+              <span class="eyebrow">Topic tests</span>
+              <h1>Go narrow. Go deep.</h1>
+              <p class="page-lede">Topic tests draw a topic-sized set of five to fifteen questions. Larger topics give you a longer set.</p>
+            </div>
+            <div class="header-stat">
+              <strong>34</strong>
+              <span>focused topics</span>
+            </div>
+          </div>
+          <div id="topicTestGroups"></div>
+        </section>
+
+        <!-- ============================== Full final ============================== -->
+        <section class="screen" id="screen-full" data-screen="full">
+          <div class="page-header">
+            <div>
+              <span class="eyebrow">Full final</span>
+              <h1>65 questions. 130 minutes.</h1>
+              <p class="page-lede">The closest simulation in the lab: the same length, time limit and domain mix as the real SAA-C03. Flag questions, move freely, and submit when ready.</p>
+            </div>
+            <div class="header-stat">
+              <strong>130</strong>
+              <span>minutes of exam time</span>
+            </div>
+          </div>
+          <div class="final-layout">
+            <article class="final-ticket">
+              <div class="final-ticket-top"><span>Full final</span><span>Timed</span></div>
+              <div class="final-number">65</div>
+              <p class="final-ticket-sub">questions · 19 security · 17 resilience · 16 performance · 13 cost</p>
+              <button class="btn btn-primary btn-large" id="startFull" type="button">
+                Begin full final
+                <svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>
+              </button>
+              <p class="final-ticket-note">A fresh random selection is built each time. The timer starts immediately.</p>
+            </article>
+            <div class="stack">
+              <div class="panel">
+                <div class="panel-heading">
+                  <div>
+                    <span class="eyebrow">What to expect</span>
+                    <h2>Exam conditions</h2>
+                  </div>
+                </div>
+                <ul class="check-list check-list-roomy">
+                  <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-clock"></use></svg><span><strong>130-minute countdown</strong> that auto-submits at zero.</span></li>
+                  <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-check"></use></svg><span><strong>Mixed question formats</strong>, including multiple-response items.</span></li>
+                  <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-final"></use></svg><span><strong>Question map and flagging</strong> so you can revisit uncertain items.</span></li>
+                  <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-strength"></use></svg><span><strong>Domain and topic breakdown</strong> after submission.</span></li>
+                </ul>
+              </div>
+              <div class="panel callout-panel">
+                <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+                <div>
+                  <strong>Scoring note</strong>
+                  <span>The real exam has 50 scored and 15 unscored questions. This simulator scores all 65 so every question gets feedback. The score is a raw practice percentage, not an AWS scaled score.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================== Strength ============================== -->
+        <section class="screen" id="screen-strength" data-screen="strength">
+          <div class="page-header">
+            <div>
+              <span class="eyebrow">Strength analysis</span>
+              <h1>See where the evidence points.</h1>
+              <p class="page-lede">Strength uses the most recent 58 security, 51 resilience, 47 performance and 39 cost answers — three times each domain's expected scored-question count. Topic windows follow each topic's share of its domain; unanswered questions are excluded.</p>
+            </div>
+            <button class="switch-control" id="topicToggle" type="button" role="switch" aria-checked="false" aria-controls="topicStrengthWrap">
+              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+              <span class="switch-label">Detailed by topic</span>
+            </button>
+          </div>
+          <div class="strength-grid" id="domainStrengthGrid"></div>
+          <div class="topic-strength-wrap" id="topicStrengthWrap" hidden>
+            <div class="section-heading section-heading-tight">
+              <div>
+                <span class="eyebrow">Topic detail</span>
+                <h2>Blueprint-sized windows, topic by topic.</h2>
+              </div>
+            </div>
+            <div id="topicStrengthGroups"></div>
+          </div>
+          <div class="panel insight-note">
+            <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+            <div>
+              <strong>How the number is built.</strong>
+              <span>For each group, the lab takes the most recent answered questions up to that group's window and shows the percentage correct. Domain windows are 58 / 51 / 47 / 39; topic windows scale to their share of the domain. Small samples are labelled as an early signal rather than a verdict.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================== History ============================== -->
+        <section class="screen" id="screen-history" data-screen="history">
+          <div class="page-header">
+            <div>
+              <span class="eyebrow">Attempt history</span>
+              <h1>Every run, kept.</h1>
+              <p class="page-lede">Each submitted test is saved in your history. When you are signed in, attempts also sync to your AWS cloud account. Open any attempt to review it.</p>
+            </div>
+            <button class="btn btn-outline" id="historyToData" type="button">
+              <svg class="icon icon-small" aria-hidden="true"><use href="#i-download"></use></svg>
+              Export / import
+            </button>
+          </div>
+          <div class="filter-row" id="historyFilters" role="group" aria-label="Filter history by test type"></div>
+          <div id="historyList"></div>
+        </section>
+
+        <!-- ============================== Data ============================== -->
+        <section class="screen" id="screen-data" data-screen="data">
+          <div class="page-header">
+            <div>
+              <span class="eyebrow">Data & portability</span>
+              <h1>Your history, in your hands.</h1>
+              <p class="page-lede">The lab keeps a local cache in this browser and can sync your history to a private AWS account. Export JSON to back up or move data without an account.</p>
+            </div>
+            <div class="header-stat">
+              <strong id="dataAttemptCount">0</strong>
+              <span>saved attempts</span>
+            </div>
+          </div>
+          <section class="panel cloud-panel" id="cloudPanel" aria-live="polite"></section>
+          <div class="data-layout">
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <span class="eyebrow">Portability</span>
+                  <h2>Export and import</h2>
+                </div>
+              </div>
+              <p>Exports include attempt metadata, timing, per-question selections and correctness, plus domain and topic breakdowns. Imports merge new attempts by ID; existing attempts are left alone.</p>
+              <div class="button-row">
+                <button class="btn btn-primary" id="exportData" type="button">
+                  <svg class="icon icon-small" aria-hidden="true"><use href="#i-download"></use></svg>
+                  Export JSON
+                </button>
+                <button class="btn btn-outline" id="chooseImport" type="button">
+                  <svg class="icon icon-small" aria-hidden="true"><use href="#i-upload"></use></svg>
+                  Import JSON
+                </button>
+                <input id="importFile" type="file" accept=".json,application/json" hidden>
+                <button class="btn btn-danger-ghost" id="clearData" type="button">
+                  <svg class="icon icon-small" aria-hidden="true"><use href="#i-trash"></use></svg>
+                  Clear history
+                </button>
+              </div>
+              <p class="small-copy" id="importStatus" aria-live="polite"></p>
+            </section>
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <span class="eyebrow">Stored in this browser</span>
+                  <h2>What the file contains</h2>
+                </div>
+              </div>
+              <ul class="check-list">
+                <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-check"></use></svg><span>Attempt mode, title, date, duration and score</span></li>
+                <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-check"></use></svg><span>Per-question selections and correctness</span></li>
+                <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-check"></use></svg><span>Domain and topic breakdowns</span></li>
+                <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-check"></use></svg><span>Schema and question-bank version</span></li>
+              </ul>
+              <div class="data-meta">
+                <div><span>Schema</span><strong>v1</strong></div>
+                <div><span>Question bank</span><strong>v2.1.0</strong></div>
+                <div><span>Storage</span><strong id="storageSize">0 KB</strong></div>
+              </div>
+              <p class="small-copy">The question bank itself is bundled with the app and is not included in the history export.</p>
+            </section>
+          </div>
+          <div class="panel insight-note">
+            <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+            <div>
+              <strong id="dataNoteTitle">Local means local.</strong>
+              <span id="dataNoteText">Clearing this browser's site data will remove the history. Export a JSON backup before switching browsers or resetting the app.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================== Quiz ============================== -->
+        <section class="screen" id="screen-quiz" data-screen="quiz">
+          <div class="quiz-header">
+            <div class="quiz-heading">
+              <span class="eyebrow" id="quizModeLabel">Quick test</span>
+              <h1 id="quizTitle">Quick Test</h1>
+              <p id="quizMeta">Question 1 of 10</p>
+            </div>
+            <div class="quiz-actions-top">
+              <div class="timer-box" id="timerBox">
+                <span id="timerLabel">Elapsed</span>
+                <strong id="quizTimer">00:00</strong>
+              </div>
+              <button class="btn btn-ghost btn-small" id="exitQuiz" type="button">Exit</button>
+              <button class="btn btn-primary btn-small" id="submitQuiz" type="button">Submit test</button>
+            </div>
+          </div>
+          <div class="quiz-progress" aria-hidden="true"><span id="quizProgressFill"></span></div>
+          <div class="quiz-layout">
+            <div class="quiz-main">
+              <article class="question-card" id="questionCard">
+                <div class="question-meta">
+                  <span class="pill pill-domain" id="questionDomain">Security</span>
+                  <span class="pill pill-topic" id="questionTopic">IAM &amp; federation</span>
+                  <span class="question-type" id="questionType">Single answer</span>
+                </div>
+                <h2 id="questionStem"></h2>
+                <p class="question-hint" id="questionHint"></p>
+                <div class="option-list" id="optionList" role="radiogroup"></div>
+              </article>
+              <div class="quiz-controls">
+                <button class="btn btn-outline" id="prevQuestion" type="button">
+                  <svg class="icon icon-small" aria-hidden="true"><use href="#i-chevron-left"></use></svg>
+                  Previous
+                </button>
+                <button class="btn btn-ghost flag-button" id="flagQuestion" type="button" aria-pressed="false">
+                  <svg class="icon icon-small" aria-hidden="true"><use href="#i-star"></use></svg>
+                  <span>Flag for review</span>
+                </button>
+                <button class="btn btn-outline" id="nextQuestion" type="button">
+                  Next
+                  <svg class="icon icon-small" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+                </button>
+              </div>
+            </div>
+            <aside class="quiz-aside">
+              <div class="panel map-panel">
+                <div class="panel-heading">
+                  <div>
+                    <span class="eyebrow">Navigation</span>
+                    <h2>Question map</h2>
+                  </div>
+                  <span class="map-count" id="quizMapCount">10</span>
+                </div>
+                <div class="question-map" id="questionMap"></div>
+                <div class="map-legend">
+                  <span><i class="legend-dot legend-current"></i>Current</span>
+                  <span><i class="legend-dot legend-answered"></i>Answered</span>
+                  <span><i class="legend-dot legend-flagged"></i>Flagged</span>
+                  <span><i class="legend-dot"></i>Unanswered</span>
+                </div>
+              </div>
+              <div class="panel">
+                <span class="eyebrow">At a glance</span>
+                <div class="quiz-stat"><span>Answered</span><strong id="answeredCount">0 / 10</strong></div>
+                <div class="quiz-stat"><span>Flagged</span><strong id="flaggedCount">0</strong></div>
+                <div class="quiz-stat"><span>Questions left</span><strong id="unansweredCount">10</strong></div>
+                <p class="small-copy" id="quizAsideNote">Use the question map to jump around. Your answers are saved when you submit the test, not while you move between questions.</p>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ============================== Result ============================== -->
+        <section class="screen" id="screen-result" data-screen="result">
+          <div class="result-top">
+            <button class="text-link" id="resultBack" type="button">
+              <svg class="icon icon-small" aria-hidden="true"><use href="#i-arrow-left"></use></svg>
+              Back
+            </button>
+            <span class="eyebrow" id="resultMode">Quick test complete</span>
+            <h1 id="resultTitle">Quick Test</h1>
+            <p class="page-lede" id="resultSubtitle"></p>
+          </div>
+          <div class="result-top-grid">
+            <section class="score-card">
+              <div class="score-ring" id="scoreRing" aria-hidden="true"><span id="scoreRingValue">0%</span></div>
+              <div class="score-copy">
+                <span class="eyebrow eyebrow-light">Practice score</span>
+                <h2 id="scoreHeadline">0 of 0 correct</h2>
+                <p id="scoreMessage"></p>
+              </div>
+            </section>
+            <div class="result-stats">
+              <div class="result-stat"><span>Correct</span><strong id="resultCorrect">0 / 0</strong></div>
+              <div class="result-stat"><span>Answered</span><strong id="resultAnswered">0 / 0</strong></div>
+              <div class="result-stat"><span>Time</span><strong id="resultTime">00:00</strong></div>
+              <div class="result-stat"><span>Completed</span><strong id="resultDate">—</strong></div>
+            </div>
+          </div>
+          <div class="result-breakdown-grid">
+            <section class="panel">
+              <div class="panel-heading"><div><span class="eyebrow">By domain</span><h2>Where the score came from</h2></div></div>
+              <div id="resultDomains" class="breakdown-list"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-heading"><div><span class="eyebrow">By topic</span><h2>Topic-level picture</h2></div></div>
+              <div id="resultTopics" class="breakdown-list"></div>
+            </section>
+          </div>
+          <section class="panel review-panel">
+            <div class="review-heading">
+              <div><span class="eyebrow">Review</span><h2>Question by question</h2></div>
+              <div class="filter-row" id="reviewFilters" role="group" aria-label="Filter review"></div>
+            </div>
+            <div id="reviewList"></div>
+            <div class="breakdown-empty" id="reviewEmpty" hidden>No missed questions in this attempt.</div>
+          </section>
+          <div class="result-actions">
+            <button class="btn btn-primary" id="resultRetake" type="button">
+              <svg class="icon icon-small" aria-hidden="true"><use href="#i-refresh"></use></svg>
+              Retake
+            </button>
+            <button class="btn btn-outline" id="resultHistory" type="button">View history</button>
+            <button class="btn btn-ghost" id="resultOverview" type="button">Back to overview</button>
+          </div>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <span>Independent study tool · Not affiliated with Amazon Web Services.</span>
+        <span>Question bank v2.1.0 · SAA-C03 guide v1.1</span>
+      </footer>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript">This practice lab needs JavaScript to run. Enable JavaScript and reload the page.</div>
+  </noscript>
+
+  <script src="data/questions.js"></script>
+  <script src="data/expanded-topics.js"></script>
+  <script src="data/security-extra-a.js"></script>
+  <script src="data/security-extra-b.js"></script>
+  <script src="data/resilience-extra.js"></script>
+  <script src="data/performance-extra.js"></script>
+  <script src="data/cost-extra.js"></script>
+  <script src="data/why-not-base.js"></script>
+  <script src="data/why-not-sec-a.js"></script>
+  <script src="data/why-not-sec-b.js"></script>
+  <script src="data/why-not-resilience.js"></script>
+  <script src="data/why-not-performance.js"></script>
+  <script src="data/why-not-cost.js"></script>
+  <script src="data/cloud-config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
