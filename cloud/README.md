@@ -197,6 +197,40 @@ the site bucket, update its objects, and invalidate the one CloudFront
 distribution. IAM OIDC provider handling is account-level; avoid giving the
 day-to-day deployment user permission to change identity providers.
 
+### If GitHub OIDC token validation fails
+
+If the workflow reports `Could not assume role with OIDC: The web identity token
+provided could not be validated`, check the account's GitHub OIDC provider. It
+must exist and its Client ID list must include `sts.amazonaws.com`:
+
+```bash
+PROVIDER_ARN=arn:aws:iam::<account-id>:oidc-provider/token.actions.githubusercontent.com
+aws iam get-open-id-connect-provider \
+  --open-id-connect-provider-arn "$PROVIDER_ARN" \
+  --query '{ClientIDList:ClientIDList,ThumbprintList:ThumbprintList}'
+```
+
+If it does not exist, create it:
+
+```bash
+aws iam create-open-id-connect-provider \
+  --url https://token.actions.githubusercontent.com \
+  --client-id-list sts.amazonaws.com \
+  --thumbprint-list 6938fd4d98bab03faadb97b34396831e3780aea1
+```
+
+If it exists but is missing the AWS STS client ID:
+
+```bash
+aws iam add-client-id-to-open-id-connect-provider \
+  --open-id-connect-provider-arn "$PROVIDER_ARN" \
+  --client-id sts.amazonaws.com
+```
+
+These are account-level IAM actions; use an administrator/root identity (or
+temporarily attach `cloud/github-actions-bootstrap-policy.json` and remove it
+afterward). Then re-run the workflow.
+
 ## 6. Use it
 
 - Click **Sign in** in the top bar. Cognito Hosted UI handles sign-in, sign-up,
