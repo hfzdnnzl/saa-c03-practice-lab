@@ -173,6 +173,12 @@ aws cloudformation deploy \
    `OIDCProviderArn=arn:aws:iam::<account-id>:oidc-provider/token.actions.githubusercontent.com`
    to `--parameter-overrides` so CloudFormation uses it instead of creating one.
 
+   GitHub includes immutable numeric owner and repository IDs in the OIDC `sub`
+   claim. The template accepts them as `GitHubOwnerId` and `GitHubRepoId` and
+   trusts both the ID-based and legacy subject forms for the configured branch.
+   The defaults in this repository are the current IDs for
+   `hfzdnnzl/saa-c03-practice-lab`; update both if you fork or transfer the repo.
+
 2. Copy the role ARN and set the four GitHub repository variables:
 
 ```bash
@@ -230,6 +236,12 @@ aws iam add-client-id-to-open-id-connect-provider \
 These are account-level IAM actions; use an administrator/root identity (or
 temporarily attach `cloud/github-actions-bootstrap-policy.json` and remove it
 afterward). Then re-run the workflow.
+
+If the token validates but AWS returns `Not authorized to perform
+sts:AssumeRoleWithWebIdentity`, compare the role's `sub` condition with the
+token. GitHub now includes owner/repo IDs in the subject, for example
+`repo:owner@owner-id/repo@repo-id:ref:refs/heads/main`; make sure
+`GitHubOwnerId` and `GitHubRepoId` match.
 
 ## 6. Use it
 

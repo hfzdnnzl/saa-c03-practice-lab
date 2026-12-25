@@ -111,7 +111,7 @@ See `cloud/README.md` for deployment, callback/CORS rules, and security notes.
 
 `.github/workflows/deploy.yml` runs on every push to `main` and can also be started manually. It uses GitHub OIDC to assume `saa-c03-practice-lab-github-deploy`, syncs the static app to the S3 bucket with `--delete`, uploads `index.html` with `no-cache`, and invalidates the CloudFront distribution.
 
-The one-time IAM setup is `cloud/github-actions-role.yaml`: it creates the GitHub OIDC provider (unless you pass an existing provider ARN) and the tightly scoped deployment role. The workflow reads four GitHub repository variables: `AWS_REGION`, `SITE_BUCKET`, `CLOUDFRONT_DISTRIBUTION_ID` and `AWS_DEPLOY_ROLE_ARN`. Until the role ARN variable is set, the workflow is skipped. See `cloud/README.md` for the exact setup commands.
+The one-time IAM setup is `cloud/github-actions-role.yaml`: it creates the GitHub OIDC provider (unless you pass an existing provider ARN) and the tightly scoped deployment role. Its `GitHubOwnerId` and `GitHubRepoId` defaults match this repo and handle GitHub's immutable-ID OIDC subject format. The workflow reads four GitHub repository variables: `AWS_REGION`, `SITE_BUCKET`, `CLOUDFRONT_DISTRIBUTION_ID` and `AWS_DEPLOY_ROLE_ARN`. Until the role ARN variable is set, the workflow is skipped. See `cloud/README.md` for the exact setup commands.
 
 ## Files
 

@@ -8,10 +8,18 @@ Parameters:
     Type: String
     Default: hfzdnnzl
     Description: GitHub account that owns the repository.
+  GitHubOwnerId:
+    Type: String
+    Default: "49903360"
+    Description: Numeric GitHub ID for the owner. GitHub includes this in the OIDC subject.
   GitHubRepo:
     Type: String
     Default: saa-c03-practice-lab
     Description: Repository name, without the owner.
+  GitHubRepoId:
+    Type: String
+    Default: "1506629203"
+    Description: Numeric GitHub ID for the repository. GitHub includes this in the OIDC subject.
   Branch:
     Type: String
     Default: main
@@ -65,7 +73,9 @@ Resources:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
               StringLike:
-                token.actions.githubusercontent.com:sub: !Sub "repo:${GitHubOwner}/${GitHubRepo}:ref:refs/heads/${Branch}"
+                token.actions.githubusercontent.com:sub:
+                  - !Sub "repo:${GitHubOwner}@${GitHubOwnerId}/${GitHubRepo}@${GitHubRepoId}:ref:refs/heads/${Branch}"
+                  - !Sub "repo:${GitHubOwner}/${GitHubRepo}:ref:refs/heads/${Branch}"
       Policies:
         - PolicyName: DeployStaticSite
           PolicyDocument:
