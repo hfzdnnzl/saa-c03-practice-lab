@@ -1,0 +1,102 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  IAM role for GitHub Actions to deploy the SAA-C03 Practice Lab static site
+  from the main branch to S3 and invalidate CloudFront. Uses GitHub OIDC.
+
+Parameters:
+  GitHubOwner:
+    Type: String
+    Default: hfzdnnzl
+    Description: GitHub account that owns the repository.
+  GitHubRepo:
+    Type: String
+    Default: saa-c03-practice-lab
+    Description: Repository name, without the owner.
+  Branch:
+    Type: String
+    Default: main
+    Description: Branch allowed to assume the deployment role.
+  SiteBucketName:
+    Type: String
+    Default: saa-c03-practice-lab-site-sitebucket-2p6e1xh1wmuy
+    Description: The CloudFormation site stack bucket name.
+  DistributionId:
+    Type: String
+    Default: E2EP0DN013N77
+    Description: The CloudFront distribution ID.
+  OIDCProviderArn:
+    Type: String
+    Default: ""
+    Description: >
+      Existing GitHub OIDC provider ARN. Leave empty to create the provider.
+      If this account already has the provider, pass its ARN instead.
+
+Conditions:
+  CreateOidcProvider: !Equals [!Ref OIDCProviderArn, ""]
+
+Resources:
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreateOidcProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+      ThumbprintList:
+        - 6938fd4d98bab03faadb97b34396831e3780aea1
+
+  GitHubDeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: saa-c03-practice-lab-github-deploy
+      Description: GitHub Actions deployment role for the SAA-C03 Practice Lab static site.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If
+                - CreateOidcProvider
+                - !Ref GitHubOidcProvider
+                - !Ref OIDCProviderArn
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+              StringLike:
+                token.actions.githubusercontent.com:sub: !Sub "repo:${GitHubOwner}/${GitHubRepo}:ref:refs/heads/${Branch}"
+      Policies:
+        - PolicyName: DeployStaticSite
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:ListBucket
+                  - s3:GetBucketLocation
+                  - s3:GetBucketVersioning
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${SiteBucketName}"
+
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                  - s3:AbortMultipartUpload
+                  - s3:ListMultipartUploadParts
+                  - s3:GetObjectVersion
+                  - s3:DeleteObjectVersion
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${SiteBucketName}/*"
+
+              - Effect: Allow
+                Action:
+                  - cloudfront:CreateInvalidation
+                  - cloudfront:GetInvalidation
+                  - cloudfront:ListInvalidations
+                Resource: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${DistributionId}"
+
+Outputs:
+  GitHubDeployRoleArn:
+    Description: Set this as the AWS_DEPLOY_ROLE_ARN GitHub repository variable.
+    Value: !GetAtt GitHubDeployRole.Arn

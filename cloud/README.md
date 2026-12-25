@@ -51,7 +51,7 @@ Otherwise run:
 aws cloudformation deploy \
   --stack-name saa-c03-practice-lab-site \
   --template-file cloud/site-template.yaml \
-  --region us-east-1
+  --region ap-southeast-1
 ```
 
 Then read the hosting outputs:
@@ -59,7 +59,7 @@ Then read the hosting outputs:
 ```bash
 aws cloudformation describe-stacks \
   --stack-name saa-c03-practice-lab-site \
-  --region us-east-1 \
+  --region ap-southeast-1 \
   --query "Stacks[0].Outputs" \
   --output table
 ```
@@ -82,7 +82,7 @@ aws cloudformation deploy \
   --stack-name saa-c03-practice-lab \
   --template-file cloud/template.yaml \
   --capabilities CAPABILITY_IAM \
-  --region us-east-1 \
+  --region ap-southeast-1 \
   --parameter-overrides \
     CallbackUrls="https://YOUR_CLOUDFRONT_DOMAIN/,http://localhost:8765/" \
     CorsOrigins="https://YOUR_CLOUDFRONT_DOMAIN,http://localhost:8765"
@@ -117,7 +117,7 @@ The backend stack creates:
 From the app folder, run:
 
 ```bash
-./cloud/write-frontend-config.sh saa-c03-practice-lab us-east-1
+./cloud/write-frontend-config.sh saa-c03-practice-lab ap-southeast-1
 ```
 
 This reads the CloudFormation outputs and writes `data/cloud-config.js`. You can
@@ -130,7 +130,8 @@ Re-deploy the static site after this file changes.
 ## 4. Deploy the static app
 
 Upload the app files to S3 and invalidate CloudFront. Do not exclude `data/`
-and make sure the new `data/cloud-config.js` is included:
+and make sure the new `data/cloud-config.js` is included. After the GitHub
+Actions pipeline below is set up, a push to `main` does this automatically.
 
 ```bash
 aws s3 sync . "s3://YOUR_BUCKET" --delete \
@@ -144,7 +145,59 @@ aws cloudfront create-invalidation \
   --distribution-id YOUR_DISTRIBUTION_ID --paths "/*"
 ```
 
-## 5. Use it
+## 5. Automatic deployment from GitHub
+
+`.github/workflows/deploy.yml` runs on every push to `main` (and can be run
+manually with `workflow_dispatch`). It uses GitHub OIDC to assume
+`saa-c03-practice-lab-github-deploy`, syncs the static app to S3, sets the
+no-cache header on `index.html`, and creates a CloudFront invalidation. No AWS
+access keys are stored in GitHub.
+
+One-time setup for a new account or fork:
+
+1. Deploy `cloud/github-actions-role.yaml`. Creating the GitHub OIDC provider
+   needs `iam:CreateOpenIDConnectProvider`; the day-to-day deployment user is
+   intentionally not given that permission. Run this step from an identity that
+   has it (or temporarily attach `cloud/github-actions-bootstrap-policy.json` to
+   the deployment user, then remove it afterwards):
+
+```bash
+aws cloudformation deploy \
+  --stack-name saa-c03-practice-lab-github-role \
+  --template-file cloud/github-actions-role.yaml \
+  --capabilities CAPABILITY_NAMED_IAM \
+  --region ap-southeast-1
+```
+
+   If the AWS account already has the GitHub OIDC provider, pass
+   `OIDCProviderArn=arn:aws:iam::<account-id>:oidc-provider/token.actions.githubusercontent.com`
+   to `--parameter-overrides` so CloudFormation uses it instead of creating one.
+
+2. Copy the role ARN and set the four GitHub repository variables:
+
+```bash
+ROLE_ARN=$(aws cloudformation describe-stacks \
+  --stack-name saa-c03-practice-lab-github-role \
+  --region ap-southeast-1 \
+  --query "Stacks[0].Outputs[?OutputKey=='GitHubDeployRoleArn'].OutputValue | [0]" \
+  --output text)
+
+gh variable set AWS_REGION --body ap-southeast-1 --repo hfzdnnzl/saa-c03-practice-lab
+gh variable set SITE_BUCKET --body saa-c03-practice-lab-site-sitebucket-2p6e1xh1wmuy --repo hfzdnnzl/saa-c03-practice-lab
+gh variable set CLOUDFRONT_DISTRIBUTION_ID --body E2EP0DN013N77 --repo hfzdnnzl/saa-c03-practice-lab
+gh variable set AWS_DEPLOY_ROLE_ARN --body "$ROLE_ARN" --repo hfzdnnzl/saa-c03-practice-lab
+```
+
+3. Push to `main`. The workflow is skipped until `AWS_DEPLOY_ROLE_ARN` is set.
+   Then it runs automatically. The workflow also accepts `workflow_dispatch`.
+
+The deployment role is trusted only for
+`repo:hfzdnnzl/saa-c03-practice-lab:ref:refs/heads/main` and can only list/read
+the site bucket, update its objects, and invalidate the one CloudFront
+distribution. IAM OIDC provider handling is account-level; avoid giving the
+day-to-day deployment user permission to change identity providers.
+
+## 6. Use it
 
 - Click **Sign in** in the top bar. Cognito Hosted UI handles sign-in, sign-up,
   password recovery and email verification.
@@ -163,9 +216,9 @@ If a stack ends in `ROLLBACK_COMPLETE`, CloudFormation cannot update it in place
 Delete the failed stack and deploy it again after fixing the template:
 
 ```bash
-aws cloudformation delete-stack --stack-name saa-c03-practice-lab-site --region us-east-1
-aws cloudformation wait stack-delete-complete --stack-name saa-c03-practice-lab-site --region us-east-1
-aws cloudformation deploy --stack-name saa-c03-practice-lab-site --template-file cloud/site-template.yaml --region us-east-1
+aws cloudformation delete-stack --stack-name saa-c03-practice-lab-site --region ap-southeast-1
+aws cloudformation wait stack-delete-complete --stack-name saa-c03-practice-lab-site --region ap-southeast-1
+aws cloudformation deploy --stack-name saa-c03-practice-lab-site --template-file cloud/site-template.yaml --region ap-southeast-1
 ```
 
 The original `site-template.yaml` used an unsupported CloudFront `Arn` attribute
@@ -201,16 +254,22 @@ Sign-in requires a secure context (`https://` or `localhost`).
 ## Clean up
 
 ```bash
-aws cloudformation delete-stack --stack-name saa-c03-practice-lab --region us-east-1
+aws cloudformation delete-stack --stack-name saa-c03-practice-lab --region ap-southeast-1
 ```
 
 The user pool, API, Lambda, IAM role and DynamoDB table are removed with the
 stack.
 
 If you created the optional hosting stack and want to remove it too, empty the
-S3 bucket first because the bucket is versioned, then delete the stack:
+S3 bucket first because the bucket is versioned, then delete the stack. Also
+delete the GitHub Actions role stack if you no longer need automatic deploys:
+
+```bash
+aws cloudformation delete-stack --stack-name saa-c03-practice-lab-github-role --region ap-southeast-1
+```
+
 
 ```bash
 aws s3 rm "s3://YOUR_BUCKET" --recursive
-aws cloudformation delete-stack --stack-name saa-c03-practice-lab-site --region us-east-1
+aws cloudformation delete-stack --stack-name saa-c03-practice-lab-site --region ap-southeast-1
 ```

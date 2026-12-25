@@ -22,14 +22,15 @@ A local server is recommended so `localStorage` has a consistent origin in every
 - **Domain Tests** — fixed counts matching the exam blueprint: 19 security, 17 resilience, 16 performance, 13 cost.
 - **Topic Tests** — 34 focused topics. Each test draws a topic-sized set of 5–15 questions from that topic's bank; the count scales with topic breadth.
 - **Full Final** — 65 questions, 130-minute countdown, 19/17/16/13 domain mix, question map, flagging and auto-submit at zero.
-- **Strength Analysis** — recent-question windows sized to the exam blueprint: 58 security, 51 resilience, 47 performance and 39 cost answers. A toggle reveals blueprint-sized topic windows, apportioned from each topic's share of its domain.
+- **Strength Analysis** — recent-question windows sized to the exam blueprint: 58 security, 51 resilience, 47 performance and 39 cost answers. Toggles reveal blueprint-sized topic windows (apportioned from each topic's share of its domain) and per-service windows (30% of each service's bank, minimum one). Each question carries one primary service or guidance label.
 - **History** — every submitted attempt is saved locally, synced to the cloud when signed in, and can be reopened for a full answer review.
 - **Cloud sync** — optional Amazon Cognito sign-in with OAuth authorization-code + PKCE, password recovery and email verification. Attempts sync to a private per-user DynamoDB history. Guest mode remains available, and guest history can be moved into an account.
-- **Answer review** — marks the correct and selected options, explains the correct approach, and lists why every incorrect option fails.
+- **Answer review** — marks the correct and selected options, explains the correct approach, lists why every incorrect option fails, and shows the question's primary AWS service or guidance label. The label is hidden while a test is in progress.
+- **Automatic deployment** — a push to `main` runs GitHub Actions, assumes an IAM role through GitHub OIDC, syncs the static app to S3 and invalidates CloudFront.
 - **Data** — export history to JSON and import it later. Imports merge by attempt ID and skip duplicates.
 - **Responsive layout** — desktop and mobile navigation, question map and readable touch targets.
 
-The question bank contains **650 original practice questions** across **34 topics** (question bank v2.1.0), including 86 multiple-response items.
+The question bank contains **650 original practice questions** across **34 topics** (question bank v2.2.0), including 86 multiple-response items. Every question has one primary service or guidance label.
 
 ### Bank integrity
 
@@ -38,6 +39,7 @@ The question bank contains **650 original practice questions** across **34 topic
 - All 34 topics populated; every topic has its own test
 - Every item includes an answer key and an explanation
 - 1,950 per-option why-not notes: three incorrect-option explanations per question
+- All 650 questions have one primary service/guidance label (124 labels across 16 categories; four service-agnostic resilience-practice items use the `Architecture best practices` label)
 - A pairwise similarity pass was used to rewrite near-identical scenarios across domains
 
 ## Coverage
@@ -65,6 +67,8 @@ Domain strength uses the most recent **answered** questions, up to:
 These are three times the expected scored-question counts for the 65-question exam. Unanswered questions are excluded.
 
 Topic strength windows apportion each domain window across its topics by each topic's share of the domain question bank; the topic windows sum exactly to the domain window. The sum ensures a domain sampled at topic level carries the same total weight as its domain window.
+
+Service strength windows use 30% of each service's question-bank count, rounded, with a minimum of one and a maximum of that service's bank count. This is three times the service's expected scored-question frequency because the bank is ten times the exam size. Small windows are labelled **Early signal** rather than a verdict. All test modes count, including topic tests.
 
 ## Topic test sizing
 
@@ -103,6 +107,12 @@ On sign-in, the app merges cloud history with the user's local cache and uploads
 
 See `cloud/README.md` for deployment, callback/CORS rules, and security notes.
 
+## Automatic deployment on push
+
+`.github/workflows/deploy.yml` runs on every push to `main` and can also be started manually. It uses GitHub OIDC to assume `saa-c03-practice-lab-github-deploy`, syncs the static app to the S3 bucket with `--delete`, uploads `index.html` with `no-cache`, and invalidates the CloudFront distribution.
+
+The one-time IAM setup is `cloud/github-actions-role.yaml`: it creates the GitHub OIDC provider (unless you pass an existing provider ARN) and the tightly scoped deployment role. The workflow reads four GitHub repository variables: `AWS_REGION`, `SITE_BUCKET`, `CLOUDFRONT_DISTRIBUTION_ID` and `AWS_DEPLOY_ROLE_ARN`. Until the role ARN variable is set, the workflow is skipped. See `cloud/README.md` for the exact setup commands.
+
 ## Files
 
 ```text
@@ -122,11 +132,15 @@ data/why-not-sec-b.js       Per-option notes for security expansion B
 data/why-not-resilience.js  Per-option notes for resilience
 data/why-not-performance.js Per-option notes for performance
 data/why-not-cost.js        Per-option notes for cost
+data/services.js            Per-question service/guidance labels + service taxonomy
 data/cloud-config.js        Cognito + API settings (empty = local-only mode)
 cloud/site-template.yaml    S3 + CloudFront static hosting with OAC
 cloud/deployer-policy.json  Scoped IAM policy for the deployment user
 cloud/template.yaml         CloudFormation backend: Cognito, API, Lambda, DynamoDB
 cloud/write-frontend-config.sh  Writes deployed AWS outputs to data/cloud-config.js
+cloud/github-actions-role.yaml  OIDC role for GitHub Actions static-site deploys
+cloud/github-actions-bootstrap-policy.json  One-time OIDC setup permission
+.github/workflows/deploy.yml    Push-to-main S3 sync + CloudFront invalidation
 cloud/README.md             Cloud backend deployment and security guide
 assets/favicon.svg          App icon
 README.md                   This file
@@ -144,12 +158,12 @@ Export shape:
   "app": "SAA-C03 Practice Lab",
   "schemaVersion": 1,
   "exportedAt": "2026-12-20T15:00:00.000Z",
-  "questionBankVersion": "2.1.0",
+  "questionBankVersion": "2.2.0",
   "attempts": []
 }
 ```
 
-Each attempt stores its mode, title, scope, dates, timing, per-question selections and correctness, domain/topic breakdowns, and the question-bank version used.
+Each attempt stores its mode, title, scope, dates, timing, per-question selections, service labels and correctness, domain/topic breakdowns, and the question-bank version used.
 
 The question bank also carries a `whyNot` map for the review screen. Each question has one short note for every incorrect option; these notes are bundled with the app and are not part of the history export.
 

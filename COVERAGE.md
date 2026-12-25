@@ -1,12 +1,14 @@
 # Coverage
 
-SAA-C03 Practice Lab — question bank v2.1.0.
+SAA-C03 Practice Lab — question bank v2.2.0.
 
 **650 questions · 34 topics · 4 domains · 86 multiple-response items · 1,950 per-option notes**
 
 The bank is distributed across the four scored domains and covers the core architecture services plus the in-scope analytics, container, serverless, migration, observability and recognition-level service families.
 
 **Integrity checks:** 650 unique IDs and stems; 564 single-answer and 86 multiple-response items; every single has 4 options and 1 correct answer, every multi has 5 options and 2 sorted correct answers; all 34 topics populated; all 1,950 incorrect options have a review note.
+
+**Service labels:** all 650 questions have one primary service or guidance label, using 124 labels across 16 categories. Four service-agnostic resilience-practice questions use the `Architecture best practices` label; the rest use an AWS service or cost-management program.
 
 ## Design Secure Architectures
 

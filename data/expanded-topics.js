@@ -109,6 +109,6 @@
     if (summaries[topic.id]) topic.summary = summaries[topic.id];
   });
 
-  data.meta.bankVersion = "2.1.0";
+  data.meta.bankVersion = "2.2.0";
   data.meta.expansionNote = "650-question bank with per-option review notes and blueprint-sized strength windows; bank v2.1.";
 })();

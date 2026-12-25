@@ -174,7 +174,7 @@
       <div class="sidebar-footer">
         <div class="local-status"><span class="status-dot" id="sidebarStatusDot"></span><span id="sidebarStorageText">Saved locally</span></div>
         <p id="sidebarCloudNote">No account. No cloud sync. Export your history whenever you want.</p>
-        <span class="sidebar-version">Lab v2.2 · Guide v1.1</span>
+        <span class="sidebar-version">Lab v2.3 · Guide v1.1</span>
       </div>
     </aside>
 
@@ -398,7 +398,7 @@
                   <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-clock"></use></svg><span><strong>130-minute countdown</strong> that auto-submits at zero.</span></li>
                   <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-check"></use></svg><span><strong>Mixed question formats</strong>, including multiple-response items.</span></li>
                   <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-final"></use></svg><span><strong>Question map and flagging</strong> so you can revisit uncertain items.</span></li>
-                  <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-strength"></use></svg><span><strong>Domain and topic breakdown</strong> after submission.</span></li>
+                  <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-strength"></use></svg><span><strong>Domain, topic and service breakdown</strong> after submission.</span></li>
                 </ul>
               </div>
               <div class="panel callout-panel">
@@ -418,12 +418,18 @@
             <div>
               <span class="eyebrow">Strength analysis</span>
               <h1>See where the evidence points.</h1>
-              <p class="page-lede">Strength uses the most recent 58 security, 51 resilience, 47 performance and 39 cost answers — three times each domain's expected scored-question count. Topic windows follow each topic's share of its domain; unanswered questions are excluded.</p>
+              <p class="page-lede">Strength uses the most recent 58 security, 51 resilience, 47 performance and 39 cost answers — three times each domain's expected scored-question count. Topic windows follow each topic's share of its domain; service windows use 30% of each service's question bank (minimum one). Unanswered questions are excluded.</p>
             </div>
-            <button class="switch-control" id="topicToggle" type="button" role="switch" aria-checked="false" aria-controls="topicStrengthWrap">
-              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
-              <span class="switch-label">Detailed by topic</span>
-            </button>
+            <div class="strength-switches">
+              <button class="switch-control" id="topicToggle" type="button" role="switch" aria-checked="false" aria-controls="topicStrengthWrap">
+                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                <span class="switch-label">Detailed by topic</span>
+              </button>
+              <button class="switch-control" id="serviceToggle" type="button" role="switch" aria-checked="false" aria-controls="serviceStrengthWrap">
+                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                <span class="switch-label">Detailed by service</span>
+              </button>
+            </div>
           </div>
           <div class="strength-grid" id="domainStrengthGrid"></div>
           <div class="topic-strength-wrap" id="topicStrengthWrap" hidden>
@@ -435,11 +441,21 @@
             </div>
             <div id="topicStrengthGroups"></div>
           </div>
+          <div class="topic-strength-wrap service-strength-wrap" id="serviceStrengthWrap" hidden>
+            <div class="section-heading section-heading-tight">
+              <div>
+                <span class="eyebrow">Service detail</span>
+                <h2>Strength by AWS service.</h2>
+              </div>
+            </div>
+            <p class="service-strength-note">Each question carries one primary service or guidance label. Service windows use the most recent answers from 30% of that service's question bank (minimum one). All test modes count; general architecture-practice questions appear under Architecture Guidance.</p>
+            <div id="serviceStrengthGroups"></div>
+          </div>
           <div class="panel insight-note">
             <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
             <div>
               <strong>How the number is built.</strong>
-              <span>For each group, the lab takes the most recent answered questions up to that group's window and shows the percentage correct. Domain windows are 58 / 51 / 47 / 39; topic windows scale to their share of the domain. Small samples are labelled as an early signal rather than a verdict.</span>
+              <span>For each group, the lab takes the most recent answered questions up to that group's window and shows the percentage correct. Domain windows are 58 / 51 / 47 / 39; topic windows scale to their share of the domain; service windows use 30% of that service's question bank. Each question has one primary service or guidance label, and every test mode counts. Small samples are labelled as an early signal rather than a verdict.</span>
             </div>
           </div>
         </section>
@@ -510,13 +526,13 @@
               </div>
               <ul class="check-list">
                 <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-check"></use></svg><span>Attempt mode, title, date, duration and score</span></li>
-                <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-check"></use></svg><span>Per-question selections and correctness</span></li>
-                <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-check"></use></svg><span>Domain and topic breakdowns</span></li>
+                <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-check"></use></svg><span>Per-question selections, service labels and correctness</span></li>
+                <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-check"></use></svg><span>Domain, topic and service breakdowns</span></li>
                 <li><svg class="icon icon-small" aria-hidden="true"><use href="#i-check"></use></svg><span>Schema and question-bank version</span></li>
               </ul>
               <div class="data-meta">
                 <div><span>Schema</span><strong>v1</strong></div>
-                <div><span>Question bank</span><strong>v2.1.0</strong></div>
+                <div><span>Question bank</span><strong>v2.2.0</strong></div>
                 <div><span>Storage</span><strong id="storageSize">0 KB</strong></div>
               </div>
               <p class="small-copy">The question bank itself is bundled with the app and is not included in the history export.</p>
@@ -662,7 +678,7 @@
 
       <footer class="app-footer">
         <span>Independent study tool · Not affiliated with Amazon Web Services.</span>
-        <span>Question bank v2.1.0 · SAA-C03 guide v1.1</span>
+        <span>Question bank v2.2.0 · SAA-C03 guide v1.1</span>
       </footer>
     </div>
   </div>
@@ -686,6 +702,7 @@
   <script src="data/why-not-resilience.js"></script>
   <script src="data/why-not-performance.js"></script>
   <script src="data/why-not-cost.js"></script>
+  <script src="data/services.js"></script>
   <script src="data/cloud-config.js"></script>
   <script src="app.js"></script>
 </body>

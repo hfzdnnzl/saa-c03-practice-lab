@@ -13,6 +13,8 @@
   }
 
   const { meta, domains, topics, questions } = DATA;
+  const services = DATA.services || [];
+  const serviceCategories = DATA.serviceCategories || [];
   const whyNot = DATA.whyNot || {};
 
   const STORAGE_KEY = "saa-c03-practice-lab:v1";
@@ -83,9 +85,11 @@
 
   const domainMap = new Map(domains.map((domain) => [domain.id, domain]));
   const topicMap = new Map(topics.map((topic) => [topic.id, topic]));
+  const serviceMap = new Map(services.map((service) => [service.id, service]));
   const questionMap = new Map(questions.map((question) => [question.id, question]));
   const questionsByDomain = new Map(domains.map((domain) => [domain.id, questions.filter((q) => q.domain === domain.id)]));
   const questionsByTopic = new Map(topics.map((topic) => [topic.id, questions.filter((q) => q.topic === topic.id)]));
+  const questionsByService = new Map(services.map((service) => [service.id, questions.filter((q) => q.service === service.id)]));
   const singleQuestions = questions.filter((question) => question.type === "single");
 
   function buildTopicStrengthWindows() {
@@ -124,6 +128,23 @@
 
   const topicStrengthWindows = buildTopicStrengthWindows();
 
+  function buildServiceStrengthWindows() {
+    const result = new Map();
+    for (const service of services) {
+      const count = (questionsByService.get(service.id) || []).length;
+      if (!count) {
+        result.set(service.id, 0);
+        continue;
+      }
+      // 30% of the service's bank is three times its expected scored-question
+      // frequency in the 65-question exam. Keep at least one answer per service.
+      result.set(service.id, Math.min(count, Math.max(1, Math.round(count * 0.3))));
+    }
+    return result;
+  }
+
+  const serviceStrengthWindows = buildServiceStrengthWindows();
+
   const state = {
     attempts: [],
     activeTest: null,
@@ -135,6 +156,7 @@
     historyFilter: "all",
     reviewFilter: "all",
     topicDetailOpen: false,
+    serviceDetailOpen: false,
     timerId: null,
     toastTimer: null,
     storageOk: true,
@@ -931,6 +953,7 @@
         questionId: question.id,
         domain: question.domain,
         topic: question.topic,
+        service: question.service,
         selected,
         answered,
         isCorrect: answered && arraysEqual(selected, question.correct)
@@ -1086,11 +1109,13 @@
         const question = questionMap.get(item.questionId);
         const domain = item.domain || (question && question.domain);
         const topic = item.topic || (question && question.topic);
+        const service = item.service || (question && question.service);
         if (!domain) continue;
         records.push({
           questionId: item.questionId,
           domain,
           topic,
+          service,
           isCorrect: Boolean(item.isCorrect),
           completedAt: attempt.completedAt
         });
@@ -1106,7 +1131,7 @@
     let label = "No data";
     let tone = "empty";
     if (total > 0) {
-      if (total < 3 && total < window) {
+      if (total < 3) {
         label = "Early signal";
         tone = "early";
       } else if (percent >= 80) {
@@ -1127,6 +1152,7 @@
     const records = getAllAnswerRecords();
     const domainStrength = new Map();
     const topicStrength = new Map();
+    const serviceStrength = new Map();
     for (const domain of domains) {
       const window = Number(domain.strengthWindow) || 0;
       const relevant = records.filter((record) => record.domain === domain.id);
@@ -1137,7 +1163,12 @@
       const relevant = records.filter((record) => record.topic === topic.id);
       topicStrength.set(topic.id, getStrength(window ? relevant.slice(-window) : [], window));
     }
-    return { records, domainStrength, topicStrength };
+    for (const service of services) {
+      const window = serviceStrengthWindows.get(service.id) || 0;
+      const relevant = records.filter((record) => record.service === service.id);
+      serviceStrength.set(service.id, getStrength(window ? relevant.slice(-window) : [], window));
+    }
+    return { records, domainStrength, topicStrength, serviceStrength };
   }
 
   function strengthStatusClass(strength) {
@@ -1384,8 +1415,9 @@
   function renderStrengthView() {
     const domainContainer = $("#domainStrengthGrid");
     const topicContainer = $("#topicStrengthGroups");
+    const serviceContainer = $("#serviceStrengthGroups");
     if (!domainContainer || !topicContainer) return;
-    const { domainStrength, topicStrength } = getStrengthMaps();
+    const { domainStrength, topicStrength, serviceStrength } = getStrengthMaps();
 
     domainContainer.innerHTML = domains
       .map((domain) => {
@@ -1439,10 +1471,51 @@
       })
       .join("");
 
+    if (serviceContainer) {
+      serviceContainer.innerHTML = serviceCategories
+        .map((category) => {
+          const categoryServices = services.filter((service) => service.category === category);
+          if (!categoryServices.length) return "";
+          const rows = categoryServices
+            .map((service) => {
+              const strength = serviceStrength.get(service.id);
+              return `
+                <div class="topic-strength-row service-strength-row" data-service="${escapeHtml(service.id)}">
+                  <div class="topic-strength-main">
+                    <span>${escapeHtml(service.name)}</span>
+                    <div class="bar"><span style="width:${strength.percent === null ? 0 : strength.percent}%"></span></div>
+                  </div>
+                  <div class="topic-strength-numbers">
+                    <strong>${strength.percent === null ? "—" : `${strength.percent}%`}</strong>
+                    <span>${strength.total} of ${strength.window} answers</span>
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
+          const hasData = categoryServices.some((service) => (serviceStrength.get(service.id) || {}).total > 0);
+          return `
+            <details class="service-strength-group" data-service-category="${escapeHtml(category)}"${hasData ? " open" : ""}>
+              <summary class="service-strength-group-head">
+                <h3>${escapeHtml(category)}</h3>
+                <span>${plural(categoryServices.length, "service")}</span>
+              </summary>
+              <div class="topic-strength-list service-strength-list">${rows}</div>
+            </details>
+          `;
+        })
+        .join("");
+    }
+
     const wrap = $("#topicStrengthWrap");
     const toggle = $("#topicToggle");
     if (wrap) wrap.hidden = !state.topicDetailOpen;
     if (toggle) toggle.setAttribute("aria-checked", String(state.topicDetailOpen));
+
+    const serviceWrap = $("#serviceStrengthWrap");
+    const serviceToggle = $("#serviceToggle");
+    if (serviceWrap) serviceWrap.hidden = !state.serviceDetailOpen;
+    if (serviceToggle) serviceToggle.setAttribute("aria-checked", String(state.serviceDetailOpen));
   }
 
   function renderHistoryFilters() {
@@ -2073,6 +2146,7 @@
         questionId: question.id,
         domain: question.domain,
         topic: question.topic,
+        service: question.service,
         selected,
         answered,
         isCorrect: answered && arraysEqual(selected, question.correct)
@@ -2210,6 +2284,8 @@
       statusClass = "is-correct";
       statusLabel = "Correct";
     }
+    const service = serviceMap.get(question.service);
+    const serviceLabel = service && service.category === "Architecture Guidance" ? "Guidance" : "AWS service";
     return `
       <details class="review-item" data-correct="${item.isCorrect ? "true" : "false"}">
         <summary>
@@ -2219,6 +2295,7 @@
         </summary>
         <div class="review-body">
           <p class="review-full-stem">${escapeHtml(question.stem)}</p>
+          ${service ? `<p class="review-service"><span class="review-service-label">${serviceLabel}</span><span>${escapeHtml(service.name)}</span></p>` : ""}
           <div class="review-options">${reviewOptionsMarkup(question, item)}</div>
           <div class="review-explanation"><strong>Why</strong><span>${escapeHtml(question.explanation)}</span>${reviewWhyOthersMarkup(question)}</div>
         </div>
@@ -2591,6 +2668,14 @@
       const toggle = $("#topicToggle");
       if (wrap) wrap.hidden = !state.topicDetailOpen;
       if (toggle) toggle.setAttribute("aria-checked", String(state.topicDetailOpen));
+    });
+
+    $("#serviceToggle").addEventListener("click", () => {
+      state.serviceDetailOpen = !state.serviceDetailOpen;
+      const wrap = $("#serviceStrengthWrap");
+      const toggle = $("#serviceToggle");
+      if (wrap) wrap.hidden = !state.serviceDetailOpen;
+      if (toggle) toggle.setAttribute("aria-checked", String(state.serviceDetailOpen));
     });
 
     window.addEventListener("beforeunload", (event) => {
